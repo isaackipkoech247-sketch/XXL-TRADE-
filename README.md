@@ -694,3 +694,913 @@ Make it in real time
 </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trading Dashboard · Real-Time UI/UX</title>
+  <!-- Font Awesome for clean icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- Google Fonts for modern typography -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0b0e14;
+      color: #e9edf2;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    /* main dashboard container – mimics a pro trading terminal */
+    .dashboard {
+      width: 100%;
+      max-width: 1440px;
+      height: 100%;
+      max-height: 900px;
+      background: #131823;
+      border-radius: 32px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8), inset 0 1px 2px rgba(255, 255, 255, 0.03);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid #262e3b;
+    }
+
+    /* ----- top navigation bar ----- */
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 28px;
+      background: #0f131c;
+      border-bottom: 1px solid #232a36;
+    }
+
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      background: linear-gradient(135deg, #2b8aff, #1c5ed6);
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: white;
+      box-shadow: 0 6px 12px rgba(0, 100, 255, 0.25);
+    }
+
+    .logo-text {
+      font-weight: 700;
+      font-size: 1.4rem;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #ffffff, #b0c8ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 28px;
+      font-weight: 500;
+      color: #9aa8b9;
+      font-size: 0.95rem;
+    }
+
+    .nav-links span {
+      cursor: default;
+      transition: color 0.2s;
+    }
+
+    .nav-links span:hover,
+    .nav-links .active {
+      color: #ffffff;
+    }
+
+    .nav-links .active {
+      font-weight: 600;
+      color: #4a9eff;
+      position: relative;
+    }
+
+    .nav-links .active::after {
+      content: '';
+      position: absolute;
+      bottom: -20px;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: #4a9eff;
+      border-radius: 2px;
+    }
+
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .balance-chip {
+      background: #1c2332;
+      padding: 8px 16px;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid #2e384b;
+      color: #d0deff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .balance-chip i {
+      color: #3b9eff;
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      background: #2a3446;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      color: #cddcff;
+      border: 1px solid #3e4a60;
+      cursor: default;
+    }
+
+    /* ----- main grid layout ----- */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      flex: 1;
+      overflow: hidden;
+      gap: 1px;
+      background: #232a36;
+    }
+
+    /* left side – chart + stats + order book */
+    .chart-section {
+      display: flex;
+      flex-direction: column;
+      background: #131823;
+      overflow: hidden;
+      padding: 18px 20px 14px 20px;
+      gap: 16px;
+    }
+
+    /* asset header */
+    .asset-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .asset-pair {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pair-icon {
+      background: #1f2a3f;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      color: #ffb347;
+    }
+
+    .pair-name {
+      font-size: 1.7rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .pair-name small {
+      font-size: 1rem;
+      font-weight: 400;
+      color: #8899b0;
+      margin-left: 8px;
+    }
+
+    .price-large {
+      font-size: 2rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.5px;
+    }
+
+    .price-change {
+      font-size: 0.95rem;
+      font-weight: 600;
+      background: #1e2b23;
+      padding: 4px 10px;
+      border-radius: 30px;
+      color: #2bd67b;
+      border: 1px solid #1e4a33;
+      margin-left: 12px;
+    }
+
+    .badge-green {
+      color: #2bd67b;
+    }
+
+    .badge-red {
+      color: #ff5e6b;
+    }
+
+    /* chart canvas + volume simulation */
+    .chart-container {
+      position: relative;
+      width: 100%;
+      flex: 2;
+      min-height: 200px;
+      background: #0d121c;
+      border-radius: 20px;
+      padding: 12px 10px 0 10px;
+      border: 1px solid #232e3e;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+      overflow: hidden;
+    }
+
+    #priceChart {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 14px;
+      background: transparent;
+    }
+
+    /* volume / time axis placeholder */
+    .chart-footer {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 6px 0 6px;
+      color: #6a7c94;
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    /* stats row */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: #0f141e;
+      border: 1px solid #242d3c;
+      border-radius: 16px;
+      padding: 12px 14px;
+      transition: 0.1s ease;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      color: #7f8da3;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* order book (depth) – minimal visual */
+    .order-book {
+      background: #0f141e;
+      border: 1px solid #242d3c;
+      border-radius: 20px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .order-book-header {
+      display: flex;
+      justify-content: space-between;
+      color: #9aa9bd;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .order-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+    }
+
+    .ask {
+      color: #ff7b7b;
+    }
+
+    .bid {
+      color: #4cd964;
+    }
+
+    .depth-bar {
+      height: 6px;
+      background: #1e2532;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 4px 0;
+    }
+
+    .depth-fill-ask {
+      height: 100%;
+      background: rgba(255, 90, 90, 0.6);
+      border-radius: 10px;
+    }
+
+    .depth-fill-bid {
+      height: 100%;
+      background: rgba(75, 217, 100, 0.6);
+      border-radius: 10px;
+    }
+
+    /* right panel – watchlist + trade history */
+    .right-panel {
+      background: #0f131c;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 16px;
+      gap: 18px;
+      overflow-y: auto;
+      border-left: 1px solid #232a36;
+    }
+
+    .watchlist-header {
+      display: flex;
+      justify-content: space-between;
+      color: #97a5b9;
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+
+    .watchlist-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #1e2532;
+      font-weight: 500;
+    }
+
+    .ticker {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ticker-icon {
+      width: 32px;
+      height: 32px;
+      background: #1b2433;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: #ffb347;
+    }
+
+    .ticker-name {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .ticker-price {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .ticker-change {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 30px;
+      background: #1e2b23;
+      color: #2bd67b;
+      min-width: 64px;
+      text-align: center;
+    }
+
+    .ticker-change.red {
+      background: #2b1e23;
+      color: #ff5e6b;
+    }
+
+    /* recent trades / order history */
+    .history-section {
+      margin-top: 12px;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      color: #97a5b9;
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .trade-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      padding: 8px 0;
+      border-bottom: 1px solid #1c2332;
+      color: #b7c3d6;
+    }
+
+    .trade-side {
+      font-weight: 700;
+      min-width: 42px;
+    }
+
+    .trade-side.buy {
+      color: #4cd964;
+    }
+
+    .trade-side.sell {
+      color: #ff6b6b;
+    }
+
+    .trade-price {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* scrollbar styling */
+    .right-panel::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .right-panel::-webkit-scrollbar-track {
+      background: #0b0e14;
+    }
+
+    .right-panel::-webkit-scrollbar-thumb {
+      background: #2a3446;
+      border-radius: 10px;
+    }
+
+    /* responsive tweaks */
+    @media (max-width: 1000px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+      }
+      .dashboard {
+        height: auto;
+        max-height: none;
+      }
+      .right-panel {
+        border-left: none;
+        border-top: 1px solid #232a36;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <!-- top navigation bar -->
+    <div class="navbar">
+      <div class="logo-area">
+        <div class="logo-icon"><i class="fas fa-chart-line"></i></div>
+        <div class="logo-text">ApexTrade</div>
+      </div>
+      <div class="nav-links">
+        <span class="active">Dashboard</span>
+        <span>Markets</span>
+        <span>Portfolio</span>
+        <span>Orders</span>
+        <span>Analytics</span>
+      </div>
+      <div class="user-profile">
+        <div class="balance-chip">
+          <i class="fas fa-wallet"></i> $12,480.55
+        </div>
+        <div class="avatar">JD</div>
+      </div>
+    </div>
+
+    <!-- main content grid: left chart + right panel -->
+    <div class="main-grid">
+      <!-- LEFT: chart & order book -->
+      <div class="chart-section">
+        <!-- asset header -->
+        <div class="asset-header">
+          <div class="asset-pair">
+            <div class="pair-icon"><i class="fab fa-bitcoin"></i></div>
+            <div class="pair-name">BTC/USD <small>Bitcoin</small></div>
+          </div>
+          <div style="display: flex; align-items: center;">
+            <div class="price-large" id="livePrice">$64,320.40</div>
+            <div class="price-change" id="liveChange">+2.34%</div>
+          </div>
+        </div>
+
+        <!-- live chart canvas -->
+        <div class="chart-container">
+          <canvas id="priceChart"></canvas>
+        </div>
+        <div class="chart-footer">
+          <span>1H</span>
+          <span>4H</span>
+          <span>1D</span>
+          <span>1W</span>
+          <span>Volume 1.24B</span>
+        </div>
+
+        <!-- key stats -->
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-label">24h High</div>
+            <div class="stat-value" id="high24">$65,210</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">24h Low</div>
+            <div class="stat-value" id="low24">$62,890</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">24h Vol</div>
+            <div class="stat-value">38.2K BTC</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Market Cap</div>
+            <div class="stat-value">$1.26T</div>
+          </div>
+        </div>
+
+        <!-- order book (depth) -->
+        <div class="order-book">
+          <div class="order-book-header">
+            <span>Order Book</span>
+            <span>Depth</span>
+          </div>
+          <!-- ask rows -->
+          <div class="order-row">
+            <span class="ask">$64,355</span>
+            <span>0.42 BTC</span>
+          </div>
+          <div class="depth-bar"><div class="depth-fill-ask" style="width: 70%"></div></div>
+          <div class="order-row">
+            <span class="ask">$64,340</span>
+            <span>1.20 BTC</span>
+          </div>
+          <div class="depth-bar"><div class="depth-fill-ask" style="width: 45%"></div></div>
+          <!-- spread / divider -->
+          <div style="text-align: center; color: #6f7f98; font-size: 0.75rem; margin: 6px 0;">— Spread 0.03% —</div>
+          <!-- bid rows -->
+          <div class="order-row">
+            <span class="bid">$64,298</span>
+            <span>2.15 BTC</span>
+          </div>
+          <div class="depth-bar"><div class="depth-fill-bid" style="width: 88%"></div></div>
+          <div class="order-row">
+            <span class="bid">$64,280</span>
+            <span>0.94 BTC</span>
+          </div>
+          <div class="depth-bar"><div class="depth-fill-bid" style="width: 52%"></div></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: watchlist & trade history -->
+      <div class="right-panel">
+        <!-- watchlist -->
+        <div>
+          <div class="watchlist-header">
+            <span>Watchlist</span>
+            <i class="fas fa-plus" style="opacity: 0.6;"></i>
+          </div>
+          <div class="watchlist-item">
+            <div class="ticker">
+              <div class="ticker-icon"><i class="fab fa-bitcoin"></i></div>
+              <div class="ticker-name">BTC</div>
+            </div>
+            <div class="ticker-price" id="btcWatch">$64,320</div>
+            <div class="ticker-change" id="btcChangeWatch">+2.34%</div>
+          </div>
+          <div class="watchlist-item">
+            <div class="ticker">
+              <div class="ticker-icon"><i class="fab fa-ethereum"></i></div>
+              <div class="ticker-name">ETH</div>
+            </div>
+            <div class="ticker-price">$3,412.20</div>
+            <div class="ticker-change">+1.12%</div>
+          </div>
+          <div class="watchlist-item">
+            <div class="ticker">
+              <div class="ticker-icon"><i class="fas fa-coins"></i></div>
+              <div class="ticker-name">SOL</div>
+            </div>
+            <div class="ticker-price">$148.65</div>
+            <div class="ticker-change red">-0.43%</div>
+          </div>
+          <div class="watchlist-item">
+            <div class="ticker">
+              <div class="ticker-icon"><i class="fas fa-chart-simple"></i></div>
+              <div class="ticker-name">LINK</div>
+            </div>
+            <div class="ticker-price">$18.32</div>
+            <div class="ticker-change">+3.08%</div>
+          </div>
+        </div>
+
+        <!-- recent trades -->
+        <div class="history-section">
+          <div class="history-header">
+            <span>Recent Trades</span>
+            <i class="fas fa-rotate-right" style="opacity: 0.6;"></i>
+          </div>
+          <div class="trade-item">
+            <span class="trade-side buy">BUY</span>
+            <span>0.025 BTC</span>
+            <span class="trade-price">$64,312.50</span>
+            <span style="color: #6b7c95;">12:34:22</span>
+          </div>
+          <div class="trade-item">
+            <span class="trade-side sell">SELL</span>
+            <span>0.12 BTC</span>
+            <span class="trade-price">$64,298.10</span>
+            <span style="color: #6b7c95;">12:33:05</span>
+          </div>
+          <div class="trade-item">
+            <span class="trade-side buy">BUY</span>
+            <span>0.50 BTC</span>
+            <span class="trade-price">$64,280.00</span>
+            <span style="color: #6b7c95;">12:31:47</span>
+          </div>
+          <div class="trade-item">
+            <span class="trade-side sell">SELL</span>
+            <span>0.08 BTC</span>
+            <span class="trade-price">$64,340.75</span>
+            <span style="color: #6b7c95;">12:30:12</span>
+          </div>
+          <div class="trade-item">
+            <span class="trade-side buy">BUY</span>
+            <span>1.20 BTC</span>
+            <span class="trade-price">$64,290.30</span>
+            <span style="color: #6b7c95;">12:28:56</span>
+          </div>
+        </div>
+
+        <!-- placeholder for potential extra widget -->
+        <div style="margin-top: 10px; border-top: 1px solid #1e2532; padding-top: 16px; color: #6a7c94; font-size: 0.8rem; display: flex; justify-content: center;">
+          <i class="fas fa-circle" style="color: #4cd964; font-size: 8px; margin-right: 8px; align-self: center;"></i> Live data simulated
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // ----- REALISTIC REAL-TIME CHART + PRICE UPDATES -----
+      const canvas = document.getElementById('priceChart');
+      const ctx = canvas.getContext('2d');
+
+      // initial price data (last 30 points)
+      let priceData = [];
+      let basePrice = 64320.40;
+      for (let i = 0; i < 30; i++) {
+        // generate realistic random walk
+        let variation = (Math.random() - 0.5) * 180;
+        priceData.push(basePrice + variation + Math.sin(i * 0.4) * 35);
+      }
+
+      // DOM elements to update
+      const livePriceEl = document.getElementById('livePrice');
+      const liveChangeEl = document.getElementById('liveChange');
+      const high24El = document.getElementById('high24');
+      const low24El = document.getElementById('low24');
+      const btcWatchEl = document.getElementById('btcWatch');
+      const btcChangeWatchEl = document.getElementById('btcChangeWatch');
+
+      // Store current high / low for the session (simulated)
+      let sessionHigh = Math.max(...priceData);
+      let sessionLow = Math.min(...priceData);
+      let currentPrice = priceData[priceData.length - 1];
+
+      // Format helpers
+      const formatPrice = (val) => {
+        return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      };
+
+      // update price change percentage based on first point (reference)
+      function updatePercentage() {
+        const firstPrice = priceData[0];
+        const changePercent = ((currentPrice - firstPrice) / firstPrice) * 100;
+        const sign = changePercent >= 0 ? '+' : '';
+        liveChangeEl.textContent = `${sign}${changePercent.toFixed(2)}%`;
+        if (changePercent >= 0) {
+          liveChangeEl.style.color = '#2bd67b';
+          liveChangeEl.style.background = '#1e2b23';
+          liveChangeEl.style.borderColor = '#1e4a33';
+        } else {
+          liveChangeEl.style.color = '#ff5e6b';
+          liveChangeEl.style.background = '#2b1e23';
+          liveChangeEl.style.borderColor = '#4a1e23';
+        }
+        // also update the watchlist change for BTC
+        btcChangeWatchEl.textContent = `${sign}${changePercent.toFixed(2)}%`;
+        if (changePercent >= 0) {
+          btcChangeWatchEl.style.background = '#1e2b23';
+          btcChangeWatchEl.style.color = '#2bd67b';
+        } else {
+          btcChangeWatchEl.style.background = '#2b1e23';
+          btcChangeWatchEl.style.color = '#ff5e6b';
+        }
+      }
+
+      // draw chart
+      function drawChart() {
+        const width = canvas.clientWidth;
+        const height = canvas.clientHeight;
+        if (width === 0 || height === 0) return;
+
+        // set canvas resolution for crisp rendering
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.scale(dpr, dpr);
+
+        ctx.clearRect(0, 0, width, height);
+
+        // find min and max for scaling
+        const min = Math.min(...priceData) * 0.998; // little padding
+        const max = Math.max(...priceData) * 1.002;
+        const range = max - min || 1;
+        const paddingY = 12;
+        const chartHeight = height - 2 * paddingY;
+
+        const xStep = width / (priceData.length - 1);
+
+        // draw grid lines (subtle)
+        ctx.strokeStyle = '#1e2735';
+        ctx.lineWidth = 0.8;
+        for (let i = 0; i <= 4; i++) {
+          const y = paddingY + (chartHeight / 4) * i;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+          ctx.stroke();
+        }
+
+        // draw area fill under the curve
+        const gradient = ctx.createLinearGradient(0, paddingY, 0, height - paddingY);
+        gradient.addColorStop(0, 'rgba(74, 158, 255, 0.25)');
+        gradient.addColorStop(0.8, 'rgba(74, 158, 255, 0.02)');
+
+        ctx.beginPath();
+        for (let i = 0; i < priceData.length; i++) {
+          const x = i * xStep;
+          const y = paddingY + chartHeight - ((priceData[i] - min) / range) * chartHeight;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        // close path along bottom for fill
+        ctx.lineTo(width, height - paddingY);
+        ctx.lineTo(0, height - paddingY);
+        ctx.closePath();
+        ctx.fillStyle = gradient;
+        ctx.fill();
+
+        // draw the main line
+        ctx.beginPath();
+        for (let i = 0; i < priceData.length; i++) {
+          const x = i * xStep;
+          const y = paddingY + chartHeight - ((priceData[i] - min) / range) * chartHeight;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#4a9eff';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        // draw current price point
+        const lastX = (priceData.length - 1) * xStep;
+        const lastY = paddingY + chartHeight - ((priceData[priceData.length - 1] - min) / range) * chartHeight;
+        ctx.beginPath();
+        ctx.arc(lastX, lastY, 5, 0, 2 * Math.PI);
+        ctx.fillStyle = '#4a9eff';
+        ctx.shadowColor = '#4a9eff';
+        ctx.shadowBlur = 12;
+        ctx.fill();
+        ctx.shadowBlur = 0; // reset
+      }
+
+      // update all DOM elements with new price
+      function updateUI() {
+        currentPrice = priceData[priceData.length - 1];
+        livePriceEl.textContent = `$${formatPrice(currentPrice)}`;
+        btcWatchEl.textContent = `$${formatPrice(currentPrice)}`;
+
+        // update session high/low
+        if (currentPrice > sessionHigh) sessionHigh = currentPrice;
+        if (currentPrice < sessionLow) sessionLow = currentPrice;
+        high24El.textContent = `$${formatPrice(sessionHigh)}`;
+        low24El.textContent = `$${formatPrice(sessionLow)}`;
+
+        updatePercentage();
+        drawChart();
+      }
+
+      // simulate new price tick every 1.8 seconds (realistic interval)
+      function simulateTick() {
+        // random walk with small drift
+        const last = priceData[priceData.length - 1];
+        const drift = (Math.random() - 0.49) * 30; // slightly upward bias
+        let newPrice = last + drift;
+        // keep within reasonable range for visual stability (avoid huge spikes)
+        const globalMin = Math.min(...priceData) - 200;
+        const globalMax = Math.max(...priceData) + 200;
+        if (newPrice > globalMax) newPrice = globalMax - Math.random() * 30;
+        if (newPrice < globalMin) newPrice = globalMin + Math.random() * 30;
+        // round to 2 decimals for price
+        newPrice = Math.round(newPrice * 100) / 100;
+
+        // remove oldest and push new
+        priceData.push(newPrice);
+        if (priceData.length > 30) priceData.shift();
+
+        updateUI();
+      }
+
+      // initial render
+      window.addEventListener('load', () => {
+        // slight adjustment to price data to look good
+        updateUI();
+        // start interval
+        setInterval(simulateTick, 1800);
+      });
+
+      // redraw on resize
+      window.addEventListener('resize', () => {
+        drawChart();
+      });
+
+      // additional micro-interaction: update order book randomly a bit (simulate live)
+      // not critical but adds life; we can update some spans (optional)
+      setInterval(() => {
+        // update the 24h high/low slightly (simulated)
+        // but we already do that via sessionHigh/low updates
+        // also add a subtle change to watchlist ETH price (simulate)
+        const ethPriceEl = document.querySelector('.watchlist-item:nth-child(2) .ticker-price');
+        if (ethPriceEl) {
+          let val = parseFloat(ethPriceEl.textContent.replace('$', '').replace(',', ''));
+          if (!isNaN(val)) {
+            val += (Math.random() - 0.48) * 2.5;
+            ethPriceEl.textContent = `$${val.toFixed(2)}`;
+          }
+        }
+        const solChangeEl = document.querySelector('.watchlist-item:nth-child(3) .ticker-change');
+        if (solChangeEl) {
+          // small update to SOL change (visual)
+          // keep it red
+          solChangeEl.textContent = `-${(Math.random() * 0.8 + 0.2).toFixed(2)}%`;
+        }
+      }, 3200);
+    })();
+  </script>
+</body>
+</html>
